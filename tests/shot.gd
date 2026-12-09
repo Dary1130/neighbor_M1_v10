@@ -10,7 +10,7 @@ func _ready():
 	get_viewport().get_texture().get_image().save_png("/tmp/intro.png")
 	m.enter_game()
 	var w = m.world
-	for v in [[Vector3(0,0.05,2.2),1.57,0,"lobby"],[Vector3(0,0.05,0.8),0,0.2,"stairs"],[Vector3(3.3,5.65,-10.3),1.57,0,"room"]]:
+	for v in [[Vector3(0,0.05,7.6),0,0.25,"lobby"],[Vector3(0,0.05,0.0),0,0.0,"stairs"],[Vector3(-0.72,5.65,-0.8),0.0,0.15,"corr"]]:
 		m.player.position = v[0]; m.player.rotation.y = v[1]; m.player.cam.rotation.x = v[2]
 		m.hud.visible = false
 		for i in 8: await get_tree().process_frame

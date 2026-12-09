@@ -14,11 +14,11 @@ var slope := 0.0
 var fl := []
 var rem := StandardMaterial3D.new()
 
-func plate(t: String, parent: Node, pos: Vector3, ry: float):
+func plate(t: String, parent: Node, pos: Vector3, ry: float, w := 0.26):
 	var hd := Node3D.new()
 	hd.position = pos
 	hd.rotation.y = ry
-	box(Vector3.ZERO, Vector3(0.26, 0.14, 0.008), Color("e8e8e0"), false, hd)
+	box(Vector3.ZERO, Vector3(w, 0.14, 0.008), Color("e8e8e0"), false, hd)
 	var l := Label3D.new()
 	l.text = t
 	l.font = SystemFont.new()
@@ -76,7 +76,7 @@ func flight(x: float, z0: float, y0: float, z1: float, y1: float):
 	var body := StaticBody3D.new()
 	body.position = Vector3(x, (y0 + y1) * 0.5 - 0.08 / cos(absf(ang)), (z0 + z1) * 0.5)
 	body.rotation.x = ang
-	_shape(body, Vector3(1.22, 0.16, Vector2(run, absf(rise)).length() + 0.2))
+	_shape(body, Vector3(1.22, 0.16, Vector2(run, absf(rise)).length() + 0.5))
 	add_child(body)
 	var n := maxi(int(round(absf(rise) / 0.18)), 4)
 	for i in n:
@@ -123,8 +123,8 @@ func chain(id: String, prompt: String, x: float, z: float, y: float):
 	item(id, prompt, Vector3(x, y, z), Vector3(1.2, 1.25, 0.55), Color("5a2a22"))
 
 func tower():
-	var zn := -1.45
-	var zs := -5.8
+	var zn := -1.55
+	var zs := -5.65
 	landing(1, false, false, true)
 	var z3 := landing(3, false, true, false)
 	var z5 := landing(5, false, true, false)
@@ -152,11 +152,14 @@ func link_301(z_landing: float):
 	var y := 5.6
 	box(Vector3(2.05, y - 0.1, z_landing), Vector3(1.4, 0.2, 1.25), TILE)
 	box(Vector3(2.35, y - 0.1, -4.15), Vector3(1.05, 0.2, 6.2), TILE)
-	box(Vector3(1.55, y - 0.1, -7.05), Vector3(2.7, 0.2, 0.55), TILE)
+	box(Vector3(1.55, y - 0.1, -7.0), Vector3(2.7, 0.2, 0.9), TILE)
+	box(Vector3(1.55, y + 2.45, -7.0), Vector3(2.7, 0.1, 0.9), CONC)
+	box(Vector3(1.95, y + 1.2, -7.5), Vector3(2.0, 2.4, 0.1), CONC)
+	box(Vector3(0.05, y + 1.2, -8.5), Vector3(0.1, 2.4, 2.5), CONC)
 	box(Vector3(0.5, y - 0.1, -8.25), Vector3(0.75, 0.2, 2.15), TILE)
 	box(Vector3(2.35, y + 2.45, -4.15), Vector3(1.05, 0.1, 6.2), CONC)
 	box(Vector3(2.92, y + 1.2, -4.15), Vector3(0.1, 2.4, 6.2), CONC)
-	box(Vector3(1.78, y + 1.2, -4.5), Vector3(0.1, 2.4, 5.2), CONC)
+	box(Vector3(1.78, y + 1.2, -4.0), Vector3(0.1, 2.4, 4.3), CONC)
 	box(Vector3(0.95, y + 1.2, -8.3), Vector3(0.08, 2.4, 2.0), CONC)
 	light(Vector3(2.35, y + 2.15, -4.2), Color("ffe3b0"), 0.75, 6.0)
 
@@ -196,7 +199,8 @@ func _ready():
 	box(Vector3(1.55, 1.4, 4.1), Vector3(0.9, 2.8, 0.2), wc)
 	box(Vector3(0, 2.55, 4.1), Vector3(2.2, 0.5, 0.2), wc)
 	box(Vector3(0.95, 1.1, 4.35), Vector3(0.08, 2.15, 0.85), Color("2f3d38"), false)
-	plate("永安公寓", self, Vector3(0, 3.15, 4.32), 0)
+	plate("永安公寓", self, Vector3(0, 3.15, 4.32), 0, 0.62)
+	light(Vector3(0, 2.8, 5.4), Color("ffe3b0"), 1.0, 6.0)
 	for s in [-1, 1]:
 		box(Vector3(s * 2.1, 1.4, 2), Vector3(0.2, 2.8, 4), wc)
 		box(Vector3(s * 1.45, 1.4, -0.05), Vector3(1.3, 2.8, 0.1), wc)

@@ -4,7 +4,7 @@ func check(ok: bool, name: String):
 	print(("PASS " if ok else "FAIL ") + name)
 	if not ok: fails += 1
 func walk(p, to: Vector3):
-	for i in 900:
+	for i in 360:
 		var d: Vector3 = to - p.position
 		d.y = 0
 		if d.length() < 0.15: break
@@ -24,8 +24,16 @@ func _ready():
 	check(m.intro_ready, "Click to Continue 出現後可點擊")
 	m.enter_game()
 	var p = m.player
-	for w in [Vector3(0,0,0.3), Vector3(0,0,-9.6), Vector3(1.3,0,-10.5)]: await walk(p, w)
-	check(abs(p.position.y - 5.6) < 0.15 and p.position.x > 1.0, "樓梯走到三樓 " + str(p.position))
+	var route := [Vector3(0,0,0.2), Vector3(-0.72,0,-1.2), Vector3(-0.72,0,-5.4), Vector3(-0.72,0,-6.4), Vector3(0.72,0,-6.4), Vector3(0.72,0,-5.5), Vector3(0.72,0,-1.8), Vector3(0.72,0,-0.9), Vector3(2.0,0,-1.0), Vector3(2.35,0,-2.0), Vector3(2.35,0,-6.9), Vector3(1.5,0,-7.0), Vector3(0.5,0,-7.0), Vector3(0.5,0,-8.0), Vector3(0.5,0,-9.5), Vector3(1.3,0,-10.5)]
+	for w in route:
+		await walk(p, w)
+		print("  路徑 ", w, " -> ", p.position, " 樓層 ", m.cur_floor())
+	check(Game.done("reach3f") and m.cur_floor() == 3, "從大門走到 3F 並完成目標")
+	m.use("block_up")
+	check(m.sub.text in m.UPMSG, "往 4F 被擋並顯示提示")
+	m.use("block_b1")
+	check(m.sub.text in m.DOWNMSG, "往 B1 被擋並顯示提示")
+	check(abs(p.position.y - 5.6) < 0.15 and p.position.x > 1.0, "走到三樓走廊 " + str(p.position))
 	await aim(p, Vector3(2, 6.8, -10.5))
 	check(p.target() != null and p.target().id == "door301", "準星命中房門")
 	p.target().interact()
@@ -58,7 +66,7 @@ func _ready():
 	m.turn(1)
 	check(m.spread == 1 and m.in_book, "筆記翻頁")
 	m.turn(9)
-	check(m.spread == 2 and m.page_sections(0).size() == 3 and m.page_sections(3)[0][1].count("???") == 4, "翻到最後頁、人物只顯示 ???")
+	check(m.spread == 3 and m.page_sections(4)[0][1].contains("目前位置") and m.page_sections(3)[0][1].count("???") == 4, "翻到最後頁、人物只顯示 ???")
 	var im := Image.create(64, 36, false, Image.FORMAT_RGB8)
 	im.save_png("user://photo_table.png")
 	m.notebook()

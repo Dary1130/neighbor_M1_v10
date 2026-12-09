@@ -25,6 +25,7 @@ func _ready():
 	cam.add_child(torch)
 	cam.make_current()
 	floor_snap_length = 0.35
+	floor_max_angle = deg_to_rad(50)
 
 func _unhandled_input(e):
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -39,8 +40,7 @@ func _physics_process(dt):
 		int(Input.is_physical_key_pressed(KEY_D)) - int(Input.is_physical_key_pressed(KEY_A)),
 		int(Input.is_physical_key_pressed(KEY_S)) - int(Input.is_physical_key_pressed(KEY_W))).normalized()
 	var dir := basis * Vector3(v.x, 0, v.y) + auto_dir
-	var sprint := Input.is_key_pressed(KEY_SHIFT)
-	var speed := 1.1 if crouch else (3.4 if sprint else 2.0)
+	var speed := 1.1 if crouch else (3.4 if Input.is_physical_key_pressed(KEY_SHIFT) else 2.0)
 	velocity.x = dir.x * speed
 	velocity.z = dir.z * speed
 	velocity.y = 0.0 if is_on_floor() else velocity.y - 9.8 * dt

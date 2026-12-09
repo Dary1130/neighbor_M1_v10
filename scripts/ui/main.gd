@@ -8,6 +8,10 @@ var player: CharacterBody3D
 var ui := CanvasLayer.new()
 var hud := Control.new()
 var task: Label
+var floorl: Label
+const UPMSG := ["今天太晚了，改天再拜訪鄰居吧。", "剛搬來就四處亂逛不太好，先回房休息吧。", "樓上很安靜……明天再說。"]
+const DOORS := {"door101": "101 管理室：門鎖著，窗口後面的燈是暗的。", "door102": "102 雜物間：上了鎖，門縫裡飄出一股霉味。", "door201": "201：房東的住所。燈是暗的，現在不方便打擾。", "door202": "202 的門鎖著，門把上積了一層灰。", "door401": "401：門後隱約有電視聲，不好意思打擾。", "door402": "402：門被封住了。", "door501": "501：鎖著。", "door502": "502：鎖著。", "doorb1": "檔案室的門上了鎖。"}
+const DOWNMSG := ["地下室的鐵柵門鎖著，等天亮再說吧。", "下面太暗了，今天還是算了。"]
 var prompt: Label
 var sub: Label
 var panel: Control
@@ -47,6 +51,8 @@ func _ready():
 	task = label(Control.PRESET_TOP_LEFT)
 	prompt = label(Control.PRESET_CENTER)
 	sub = label(Control.PRESET_CENTER_BOTTOM)
+	floorl = label(Control.PRESET_TOP_RIGHT)
+	floorl.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	var top := CanvasLayer.new()
 	top.layer = 10
 	add_child(top)
@@ -204,7 +210,7 @@ func unload():
 	world = null
 	player = null
 	busy = false
-	for l in [task, prompt, sub]: l.text = ""
+	for l in [task, prompt, sub, floorl]: l.text = ""
 
 func start():
 	unload()
@@ -217,16 +223,16 @@ func start():
 	if Game.data.checkpoint == "room":
 		player.position = Vector3(3.2, 5.65, -10.5)
 		player.rotation.y = -PI / 2
-	else: player.position = Vector3(0, 0.05, 2.8)
+	else: player.position = Vector3(0, 0.05, 7.5)
 	for id in world.items: world.items[id].action = use.bind(id)
 	if Game.done("door"): world.items.door301.rotation.y = PI / 2
 	if Game.done("light"): world.lamp.light_energy = 2.0
 	close()
 	refresh()
-	if Game.data.checkpoint == "entrance": say("房東（語音）：「予安，301 在三樓，門沒鎖，直接上去就好。」")
+	if Game.data.checkpoint == "entrance": say("簡訊｜房東 陳國明：「歡迎入住永安公寓，請直接入住 301 號房，三樓，上樓就到了。」", 8.0)
 
 func goals() -> Array:
-	var g := [["開啟 301 房門", Game.done("door")], ["打開房間電燈", Game.done("light")], ["閱讀桌上的租約", Game.done("lease")]]
+	var g := [["前往三樓的 301 號房", Game.done("reach3f")], ["開啟 301 房門", Game.done("door")], ["打開房間電燈", Game.done("light")], ["閱讀桌上的租約", Game.done("lease")]]
 	for k in SHOTS: g.append(["按 P 拍攝" + SHOTS[k], Game.done("shot_" + k)])
 	g.append(["按 Tab 查看筆記", Game.done("notes")])
 	return g
@@ -242,13 +248,19 @@ func refresh():
 			task.text = "目標：" + g[0]
 			break
 
-func say(t: String):
+func say(t: String, secs := 4.0):
 	sub.text = t
-	get_tree().create_timer(4.0, false).timeout.connect(func():
+	get_tree().create_timer(secs, false).timeout.connect(func():
 		if sub.text == t: sub.text = "")
 
 func use(id: String):
 	if busy: return
+	if id.begins_with("block_"):
+		gate(id)
+		return
+	if DOORS.has(id):
+		say(DOORS[id])
+		return
 	match id:
 		"door301":
 			var d = world.items.door301
@@ -269,12 +281,13 @@ func use(id: String):
 		"bed":
 			if ready_to_sleep(): sleep()
 			else: say("還有事情沒做完。")
-		"door102": say("這裡是 102 雜物間。")
-		_:
-			if SHOTS.has(id):
-				say("你看了看" + SHOTS[id] + "。（按 P 拍照）")
-			else:
-				say("這裡沒有需要記錄的東西。")
+		_: say("你看了看" + SHOTS[id] + "。（按 P 拍照）")
+
+func gate(id: String):
+	say((DOWNMSG if id == "block_b1" else UPMSG).pick_random())
+
+func cur_floor() -> int:
+	return clampi(int(floor((player.position.y + 0.8) / 2.8)) + 1, 0, 5)
 
 func photo():
 	var t = player.target(4.0)
@@ -300,7 +313,7 @@ func notebook():
 	book()
 
 func turn(d: int):
-	var n := clampi(spread + d, 0, 2)
+	var n := clampi(spread + d, 0, 3)
 	if n == spread: return
 	spread = n
 	book(d)
@@ -345,8 +358,14 @@ func page_sections(i: int) -> Array:
 				if Game.done(x[0]): st += "\n" + x[1]
 			return [["故事進展", st]]
 		3: return [["人物關係", ["林予安：你。自由影像剪輯師。", "陳國明：房東，態度親切。" if Game.done("lease") else "???", "???", "???", "???", "???"]]]
-		4: return [["照片", ""]]
-		5: return [["工具", ""]]
+		4:
+			var fl := ""
+			for f in [[5, "5F", "501、502"], [4, "4F", "401、402"], [3, "3F", "301（你的房間）、302"], [2, "2F", "201、202"], [1, "1F", "大廳、101、102"], [0, "B1", "檔案室"]]:
+				var ok: bool = Game.reach(f[0] if f[0] > 0 else -1)
+				fl += f[1] + "　" + (f[2] if ok else "???") + ("　◀ 目前位置" if player and f[0] == cur_floor() else "") + "\n\n"
+			return [["地圖", fl]]
+		5: return [["照片", ""]]
+		6: return [["工具", ""]]
 	return []
 
 var zpic: TextureRect
@@ -428,7 +447,7 @@ func make_page(i: int) -> Control:
 				var g := Control.new()
 				g.custom_minimum_size.y = 10
 				v.add_child(g)
-	if i == 4:
+	if i == 5:
 		for k in SHOTS:
 			var f: String = "user://photo_%s.png" % k
 			if Game.done("shot_" + k) and FileAccess.file_exists(f):
@@ -444,7 +463,7 @@ func make_page(i: int) -> Control:
 					if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: zoom_photo(r.texture, r.get_global_rect()))
 				v.add_child(r)
 			else: v.add_child(tl(SHOTS[k] + "：尚未拍攝"))
-	if i == 5:
+	if i == 6:
 		if "E00" in Game.data.evidence_ids: button(v, "360° 檢視租約", inspect_lease)
 		var h := button(v, "顯示提示", func(): pass)
 		h.pressed.connect(func():
@@ -485,9 +504,9 @@ func book(dir := 0):
 	vb.add_child(nav)
 	button(nav, "◀ 上一頁 (A)", turn.bind(-1)).disabled = spread == 0
 	var l := Label.new()
-	l.text = "　第 %d / 3 頁　" % (spread + 1)
+	l.text = "　第 %d / 4 頁　" % (spread + 1)
 	nav.add_child(l)
-	button(nav, "下一頁 (D) ▶", turn.bind(1)).disabled = spread == 2
+	button(nav, "下一頁 (D) ▶", turn.bind(1)).disabled = spread == 3
 	button(nav, "　關閉　", close)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().paused = true
@@ -652,6 +671,9 @@ func chapter_end():
 	open("隔壁住戶", [["回主選單", menu]], "序章「入住」完。\n第一章尚在開發中，你的進度已保存。")
 
 func _process(_dt):
+	if player:
+		floorl.text = "B1" if cur_floor() == 0 else "%dF" % cur_floor()
+		if player.position.y > 5.0 and not Game.done("reach3f"): Game.mark("reach3f")
 	if not player or panel: return
 	var t = player.target()
 	prompt.text = "·" if t == null else "·\n[E] " + t.prompt
